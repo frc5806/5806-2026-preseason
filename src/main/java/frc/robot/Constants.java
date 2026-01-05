@@ -1,235 +1,278 @@
-// Copyright (c) FIRST and other WPILib contributors.
-// Open Source Software; you can modify and/or share it under the terms of
-// the WPILib BSD license file in the root directory of this project.
-
 package frc.robot;
 
-import com.ctre.phoenix6.signals.NeutralModeValue;
+import com.ctre.phoenix6.configs.CANcoderConfiguration;
+import com.ctre.phoenix6.signals.SensorDirectionValue;
+import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.config.RobotConfig;
+import com.pathplanner.lib.path.PathConstraints;
+import com.pathplanner.lib.config.ModuleConfig;
+// import com.pathplanner.lib.util.PIDConstants; (Depreciated)
+import com.pathplanner.lib.config.PIDConstants;
+// import com.pathplanner.lib.util.ReplanningConfig; (PP removed replanning)
+// import com.revrobotics.CANSparkMax; (Depreciated)
+import com.revrobotics.spark.SparkMax;
+import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.math.geometry.*;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.trajectory.TrajectoryConfig;
+import edu.wpi.first.math.trajectory.TrapezoidProfile;
 import edu.wpi.first.math.util.Units;
-import frc.lib.util.COTSFalconSwerveConstants;
-import frc.lib.util.SwerveModuleConstants;
+// import edu.wpi.first.units.measure.measure.Distance;
+import edu.wpi.first.units.Measure;
+// import edu.wpi.first.units.measure.measure.Velocity;
+import frc.lib.util.swerveUtil.COTSFalconSwerveConstants;
+import frc.lib.util.swerveUtil.RevSwerveModuleConstants;
 
-import com.pathplanner.lib.config.ModuleConfig;
-import com.pathplanner.lib.config.RobotConfig;
-
-
-/**
- * The Constants class provides a convenient place for teams to hold robot-wide numerical or boolean
- * constants. This class should not be used for any other purpose. All constants should be declared
- * globally (i.e. public static). Do not put anything functional in this class.
- *
- * <p>It is advised to statically import this class (or one of its inner classes) wherever the
- * constants are needed, to reduce verbosity.
- */
 public final class Constants {
-  public static class OperatorConstants {
-    public static final int kDriverControllerPort = 0;
-  }
+    public static final double stickDeadband = 0.05;
 
-  public static class Swerve {
+    public static final int kDriverControllerPort2 = 1;
+    public static final class Swerve {
 
-        //It's called constents, but it's more of a config in this case.
-        //Here is where you will tune a lot, and provide the code with the mechanical messurements of the robot's features.
-        //Expect to see this file a lot.
+        // Spark Max Idle Modes
+        // public static final CANSparkMax.IdleMode driveIdleMode = CANSparkMax.IdleMode.kBrake; (Depreciated)
+        // public static final CANSparkMax.IdleMode angleIdleMode = CANSparkMax.IdleMode.kBrake; (Depreciated)
+        public static final IdleMode driveIdleMode = IdleMode.kBrake;
+        public static final IdleMode angleIdleMode = IdleMode.kBrake;
 
-        //Is it tunible with the PID tuner from Betalib? (Thank the BetaWolves for that)
-        public static final boolean isTunable = false;
+        // Max Output Powers
+        public static final double drivePower = 0.5;
+        public static final double anglePower = 0.9;
 
-        //Outputs information of each swerve pod to smart dashboard. Used for debugging.
-        public static final boolean outputPodInfo = false;
+        // Gyro
+        public static final boolean invertGyro = false; // Always ensure Gyro is CCW+ CW-
 
-        //Multiplies the turn speed in TeleOp
-        public static final double maxTurnMultiplier = 0.5;
-
-        //Deadbanding essentally ignores everything under a certain threashold, so that the robot doesn't start turning if you acidentally move the joystick 1 micrometer.
-        //The better your controller the lower these values will need to be. Ajust as needed.
-        public static final double xDeadband = 0.1;
-        public static final double yDeadband = 0.2;
-        public static final double zDeadband = 0.1;
-    
-        //Wheel mesurements, in meters. If you use different wheels then the standard, change these.
-        public static final double trackWidth = Units.inchesToMeters(23.5); 
-        public static final double wheelBase = Units.inchesToMeters(23.5); 
-        public static final double wheelDiameter = 0.1016; 
-        public static final double wheelCircumference = wheelDiameter * Math.PI;
-
-        //TODO: Set these values
-        public static final double weight = 52.16; //Killograms
-        public static final double forceToPull = 40.1; //To get this, get something like a fish scale, attach it to the robot, and pull. Value in Killograms is your number.
-        public static final double distanceOfModuleToCenter = 0.38; //In meters
-
-        //TODO: Set the positions from the center to the modules, in meters. x is meters up, y is meters left. Inverted from the standard, annoying, I know.
-        public static final Translation2d frontLeftModulePos = new Translation2d(0.38, 0.38);
-        public static final Translation2d frontrightModulePos = new Translation2d(0.38, -0.38);
-        public static final Translation2d backLeftModulePos = new Translation2d(-0.38, 0.38);
-        public static final Translation2d backRightModulePos = new Translation2d(-0.38, -0.38);
-
-        //TODO: Change this to the name of your canbus.
-        public static final String canbusName = "CANBUS NAME";
-
-        //TODO: Set this to the ID of your GYRO
-        public static final int pigeon2GyroID = 9;
-    
-        /* Swerve Profiling Values */
-        //TODO: Set this to your max speed. I think. Used for pathplanner.
-        // Meters per Second 
-        public static final double maxSpeed = 2.0;
-
-        // Radians per Second
-        public static final double maxAngularVelocity = maxSpeed / Math.hypot(trackWidth / 2.0, wheelBase / 2.0);
-    
-        //Self explanatory, it's the max acceleration.
-        public static final double maxAccelerationMetersPerSecond = 2.5; // TODO: Set this to your max acceleration. I think. Used for pathplanner.
-        public static final double maxAccelerationRadiansPerSecond = Math.PI;
-    
-        //Gets some basic mesurements of the Swerve module based on what type it is. MK4s come in 4 types, L1, L2, L3, and L4. Just change it to whatever type you have, it'll do the rest.
+        // Swerve Module Type
         public static final COTSFalconSwerveConstants chosenModule =
-          COTSFalconSwerveConstants.SDSMK4(COTSFalconSwerveConstants.driveGearRatios.SDSMK4_L4); //TODO: Change it to your type of module
-    
-        /* PID Values. If it's nonzero here, it probably needs to be tuned. */
-        //Drive motor PID values
-        public static final double driveKP = 0.05;
-        public static final double driveKI = 0.0;
-        public static final double driveKD = 0.0;
-        public static final double driveKF = 0.0;
-    
-        //Turn motor PID values
-        public static final double turnKP = 0.6;
-        public static final double turnKI = 0.0;
-        public static final double turnKD = 0.0;
-        public static final double turnKF = 0.0;
-
-        //Kp values used for path planner trajectories
-        public static final double autonXKp = 5.0;
-        public static final double autonYKp = 5.0;
-        public static final double autonZKp = 1.0;
-
-        //TODO: Drive Motor Characterization Values 
-        //Divide SYSID values by 12 to convert from volts to percent output for CTRE 
-        //These must be tuned to your robot. You can get the values by using a program like https://github.com/wpilibsuite/frc-characterization, or the Sysid tool in WPILIB,
-        //but read up on it more. It is importent to lock the wheels in place when getting the values, if my memory serves me.
-        public static final double driveKS = (0.13923 / 12); 
-        public static final double driveKV = (2.5957 / 12);
-        public static final double driveKA = (0.73919 / 12);
-
-        //Each controls how fast it's respective property ramps up. At 0, it just sends full power instently. A non-zero value *can* make it run smoother, though most times,
-        //You'll either see it do nothing, or fix absolutely everything instently.
-        //Both apply to both turning and driving. Might be wrong to have it like that.
-        public static final double openLoopRampDutyCycle = 0.25;
-        public static final double openLoopRampTorque = 0.0;
-        public static final double openLoopRampVoltage = 0.0;
-
-        public static final double closedLoopRampDutyCycle = 0.0;
-        public static final double closedLoopRampTorque = 0.0;
-        public static final double closedLoopRampVoltage = 0.0;
-
-        //Current limits
-        //Applies to both turning and driving. Might be wrong to have it like that, idk.
-        public static final int driveSupplyCurrentLimit = 35;
-        public static final int driveSupplyCurrentThreshold = 60;
-        public static final double driveSupplyTimeThreshold = 0.1;
-        public static final boolean driveEnableSupplyCurrentLimit = false;
-
-        //Drive gear ratio = drive gear ratio, pretty simple.
+            COTSFalconSwerveConstants.SDSMK4i(COTSFalconSwerveConstants.driveGearRatios.SDSMK4i_L1);
+        /* Angle Encoder Invert */
+        public static final SensorDirectionValue canCoderInvert = chosenModule.canCoderInvert;
+        public static final boolean driveMotorInvert = chosenModule.driveMotorInvert;
+        /* Motor Inverts */
+        public static final boolean angleMotorInvert = chosenModule.angleMotorInvert;
+        public static final double angleGearRatio = chosenModule.angleGearRatio;
+        // the number of degrees that a single rotation of the turn motor turns the wheel.
+        public static final double DegreesPerTurnRotation = 360/angleGearRatio;
+        /* Module Gear Ratios */
         public static final double driveGearRatio = chosenModule.driveGearRatio;
 
-        //This is *NOT* where you invert the motors.
-        public static final boolean driveMotorInvert = chosenModule.driveMotorInvert;
-        public static final boolean angleMotorInvert = chosenModule.angleMotorInvert;
-        public static final boolean canCoderInvert = chosenModule.canCoderInvert;
+        // encoder setup
+        // meters per rotation
+        public static final double wheelCircumference = chosenModule.wheelCircumference;
+        public static final double driveRevToMeters =  wheelCircumference / (driveGearRatio );
+        public static final double driveRpmToMetersPerSecond = driveRevToMeters/60 ;
+        /* Drivetrain Constants */
+        public static final double trackWidth = Units.inchesToMeters(21.25);
+        public static final double wheelBase = Units.inchesToMeters(21.25);
+        /* Swerve Kinematics
+         * No need to ever change this unless you are not doing a traditional rectangular/square 4 module swerve */
+         public static final SwerveDriveKinematics swerveKinematics = new SwerveDriveKinematics(
+            new Translation2d(wheelBase / 2.0, trackWidth / 2.0),
+            new Translation2d(wheelBase / 2.0, -trackWidth / 2.0),
+            new Translation2d(-wheelBase / 2.0, trackWidth / 2.0),
+            new Translation2d(-wheelBase / 2.0, -trackWidth / 2.0));
+        /* Swerve Current Limiting */
+        public static final int angleContinuousCurrentLimit = 20;
+        public static final int anglePeakCurrentLimit = 40;
+        public static final double anglePeakCurrentDuration = 0.1;
+        public static final boolean angleEnableCurrentLimit = true;
+        public static final int driveContinuousCurrentLimit = 35;
+        public static final int drivePeakCurrentLimit = 60;
+        public static final double drivePeakCurrentDuration = 0.1;
+        public static final boolean driveEnableCurrentLimit = true;
+        /* Angle Motor PID Values */
+        public static final double angleKP = 0.05;
+        public static final double angleKI = 0.0001;
+        public static final double angleKD = 0.5;
+        public static final double angleKFF = 0;
 
-        //Not sure if this is right.
-        public static final NeutralModeValue driveNeutralMode = NeutralModeValue.Brake;
-        public static final NeutralModeValue turnNeutralMode = NeutralModeValue.Coast;
+        /* Drive Motor info  */
+        public static final double kDrivingMotorFreeSpeedRps = NeoMotorConstants.kFreeSpeedRpm / 60;
 
-        //All pretty self explanatory, and you *shouldn't* have to mess with these. I think.
-        public static final double driveConversionPositionFactor = (wheelDiameter * Math.PI) / driveGearRatio;
-        public static final double driveConversionVelocityFactor = driveConversionPositionFactor / 60.0;
-        public static final double turnConversionFactorAngToRad = 1 / chosenModule.angleGearRatio * 2 * Math.PI;
+        public static final double kDriveWheelFreeSpeedRps = (kDrivingMotorFreeSpeedRps * wheelCircumference)
+                / driveGearRatio;
 
-        //Universial bit of code for swerve
-        public static SwerveDriveKinematics swerveKinematics = new SwerveDriveKinematics(
-          new Translation2d(wheelBase / 2.0, trackWidth / 2.0),
-          new Translation2d(wheelBase / 2.0, -trackWidth / 2.0),
-          new Translation2d(-wheelBase / 2.0, trackWidth / 2.0),
-          new Translation2d(-wheelBase / 2.0, -trackWidth / 2.0)
-        );
+        /* Beam breaker info*/
+        public static final int BeamBreakerPort = 0;
 
-        //Trajectory configs for Path planner, a program wich allows you to draw out paths for autonomous. 
-        //If you can use it, *use it*, all else fails, just do timers, something like this. new RunCommand(ExampleCommand(ExampleSubsystem)).withTimeout(0.5);
-        public static TrajectoryConfig trajectoryConfig = new TrajectoryConfig(maxSpeed, maxAccelerationMetersPerSecond).setKinematics(swerveKinematics);
-        public static TrajectoryConfig trajectoryConfigSlow = new TrajectoryConfig(1.0, 1.0).setKinematics(swerveKinematics);
+        /* Drive Motor PID Values */
+        public static final double driveKP = 0.01;
+        public static final double driveKI = 0.001;
+        public static final double driveKD = 0.4;
+        public static final double driveKFF = 1 / kDriveWheelFreeSpeedRps;
+        /** Meters per Second */
+        public static final double maxSpeed = 3.6576;
+        /** Radians per Second */
+        public static final double maxAngularVelocity = 5; // 5.0
+        public static double angleRampRate = 0;
+        public static double speedRateLimit = 0.9;
+        public static double kMaxSpeedMetersPerSecond = 7.2;
 
-        //Module Config for Pathplanner. Here you tell it stuff about your modules.
-        public static ModuleConfig pathPlannerModuleConfig = new ModuleConfig(
-          (wheelDiameter/2), //Wheel Radious, in meters.
-          maxSpeed, //Max Speed, in meters per second. Might want max Rotations Per Minute (RPM)
-          (forceToPull/weight), //Coefficent of rolling friction. Might want the regular coefficent of friction.
-          DCMotor.getFalcon500(1), //The Drive Motor Gearbox, including gear reductions. Unware if it is 1 or 4.
-          driveSupplyCurrentLimit, //Drive Current Limit. Don't know if Supply is the correct type of limit.
-          2
-          );
+        // From PathPlanner
+        // Error
 
-        //Robot Config for Pathplanner. Here you tell it stuff about your robot.
-        public static RobotConfig pathPlanneRobotConfig = new RobotConfig(
-          weight,
-          (weight * (distanceOfModuleToCenter*distanceOfModuleToCenter)), //The MOI, Moment of Inertia, calculated here by KG * M^2
-          pathPlannerModuleConfig, //Module Config, as done above.
-          frontLeftModulePos, //Front Left module, distance from center, in meters
-          frontrightModulePos, //Front Right module, distance from center, in meters
-          backLeftModulePos, //Back Left module, distance from center, in meters
-          backRightModulePos  //Back right module, distance from center, in meters
-        );
+        /* CanCoder Constants */
+        public static final CANcoderConfiguration swerveCANcoderConfig = new CANcoderConfiguration();
 
-        /* Module Specific Constants */
+        public static class Modules {
+            /* Module Specific Constants */
 
-        //TODO:
-        //You will have to set the IDs, as well as get the angle offset. 
-        //I believe you can get the angle offset from the characterization tools you had to use before for the KS, KV, and KA.
-        /* Front Left Module - Module 0 */
-        public static final class Mod0 {
-          public static final int driveMotorID = 1;
-          public static final int angleMotorID = 2;
-          public static final int canCoderID = 21;
-          public static final Rotation2d angleOffset = Rotation2d.fromDegrees(264.9);
-          public static final SwerveModuleConstants constants =
-              new SwerveModuleConstants(driveMotorID, angleMotorID, canCoderID, angleOffset);
-        }
-    
-        /* Front Right Module - Module 1 */
-        public static final class Mod1 {
-          public static final int driveMotorID = 3;
-          public static final int angleMotorID = 4;
-          public static final int canCoderID = 22;
-          public static final Rotation2d angleOffset = Rotation2d.fromDegrees(221.2);
-          public static final SwerveModuleConstants constants =
-            new SwerveModuleConstants(driveMotorID, angleMotorID, canCoderID, angleOffset);
-        }
+            /* Front Left Module - Module 1 */
+            public static final class Mod0 {
 
-        /* Back Left Module - Module 2 */
-        public static final class Mod2 {
-          public static final int driveMotorID = 5;
-          public static final int angleMotorID = 6;
-          public static final int canCoderID = 23;
-          public static final Rotation2d angleOffset = Rotation2d.fromDegrees(99.2);
-          public static final SwerveModuleConstants constants =
-            new SwerveModuleConstants(driveMotorID, angleMotorID, canCoderID, angleOffset);
-        }
+                public static final int driveMotorID = 5;
+                public static final int angleMotorID = 6;
+                public static final int canCoderID = 30;
+                public static final Rotation2d angleOffset = Rotation2d.fromDegrees(-131.6+180); //Rotation2d.fromDegrees(37.7);
+                public static final RevSwerveModuleConstants constants =
+                    new RevSwerveModuleConstants(driveMotorID, angleMotorID, canCoderID, angleOffset);
+            }
 
-        /* Back Right Module - Module 3 */
-        public static final class Mod3 {
-          public static final int driveMotorID = 7;
-          public static final int angleMotorID = 8;
-          public static final int canCoderID = 24;
-          public static final Rotation2d angleOffset = Rotation2d.fromDegrees(143.0);
-          public static final SwerveModuleConstants constants =
-            new SwerveModuleConstants(driveMotorID, angleMotorID, canCoderID, angleOffset);
+            /* Front Right Module - Module 0 */
+            public static final class Mod1 {
+                public static final int driveMotorID = 3;
+                public static final int angleMotorID = 4;
+                public static final int canCoderID = 31;
+                public static final Rotation2d angleOffset = Rotation2d.fromDegrees(-92.19+180);
+                public static final RevSwerveModuleConstants constants =
+                    new RevSwerveModuleConstants(driveMotorID, angleMotorID, canCoderID, angleOffset);
+            }
+
+            /* Back Left Module - Module  2 */
+            public static final class Mod2 {
+                public static final int driveMotorID = 7;
+                public static final int angleMotorID = 8;
+                public static final int canCoderID = 32;
+                public static final Rotation2d angleOffset = Rotation2d.fromDegrees(17.5);
+                public static final RevSwerveModuleConstants constants =
+                    new RevSwerveModuleConstants(driveMotorID, angleMotorID, canCoderID, angleOffset);
+            }
+
+            /* Back Right Module - Module 3 */
+            public static final class Mod3 {
+                public static final int driveMotorID = 1;
+                public static final int angleMotorID = 2;
+                public static final int canCoderID = 33;
+                public static final Rotation2d angleOffset = Rotation2d.fromDegrees(167.08+180);
+                public static final RevSwerveModuleConstants constants =
+                    new RevSwerveModuleConstants(driveMotorID, angleMotorID, canCoderID, angleOffset);
+            }
         }
     }
+
+    public static final class CameraConstants {
+
+        public static final double ROLL = -Math.PI / 2;
+        public static final double PITCH = 0.0;
+        public static final double YAW = 0.0;
+        public static final Transform3d KCAMERA_TO_ROBOT =
+                new Transform3d(new Translation3d(Units.inchesToMeters(0), Units.inchesToMeters(8),
+                        Units.inchesToMeters(22.125)), new Rotation3d(ROLL, PITCH, YAW)).inverse();
+
+        public static final String CAMERA_NAME = "CSI";
+        public static final double LARGEST_DISTANCE = 0.1;
+    }
+
+    public static final class AutoConstants {
+        public static final double kMaxSpeedMetersPerSecond = 2;
+        public static final double kMaxAccelerationMetersPerSecondSquared = 1;
+        public static final double kMaxAngularSpeedRadiansPerSecond = Math.PI * 16;
+        public static final double kMaxAngularSpeedRadiansPerSecondSquared = Math.PI * 16;
+
+        public static final double X_kP = 5;
+        public static final double X_kI = 0;
+        public static final double X_kD = 0;
+
+        public static final double Y_kP = 5;
+        public static final double Y_kI = 0;
+        public static final double Y_kD = 0;
+
+        public static final double THETA_kP = 6.2;
+        public static final double THETA_kI = 0;
+        public static final double THETA_kD = 0;
+
+
+        // Motion profilied robot angle controller
+        public static final TrapezoidProfile.Constraints kThetaControllerConstraints =
+                new TrapezoidProfile.Constraints(kMaxAngularSpeedRadiansPerSecond,
+                        kMaxAngularSpeedRadiansPerSecondSquared);
+    }
+
+    public static final class CoralConstants {
+        public static final int kIntakeMotorPort0 = 13;
+        public static final int kIntakeMotorPort1 = 11;
+        public static final int kIntakeMotorPort2 = 14; // 71=14?
+
+        // TODO: Test PID values
+        public static final double intakeKP = 0;
+        public static final double intakeKI = 0;
+        public static final double intakeKD = 0; 
+
+        public static final int intakeContinuousCurrentLimit = 40;
+        public static final boolean intakeInverted = true;
+        public static final IdleMode intakeIdleMode = IdleMode.kBrake;
+        public static final double intakePower = 1;
+    }
+
+    public static final class AlgaeConstants {
+        public static final int kAlgaeMotorPort = 12;
+        public static final int kPivotMotorPort = 10; // 71=14?
+
+        // TODO: Test PID values
+        public static final double algaeKP = 0;
+        public static final double algaeKI = 0;
+        public static final double algaeKD = 0; 
+
+        public static final int algaeContinuousCurrentLimit = 40;
+        public static final boolean algaeInverted = true;
+        public static final IdleMode algaeIdleMode = IdleMode.kBrake;
+        public static final double algaePower = 1;
+        
+        // Pivot
+        // TODO: Test PID values
+        public static final double pivotKP = 0;
+        public static final double pivotKI = 0;
+        public static final double pivotKD = 0; 
+
+        public static final int pivotContinuousCurrentLimit = 40;
+        public static final boolean pivotInverted = true;
+        public static final IdleMode pivotIdleMode = IdleMode.kBrake;
+        public static final double pivotPower = 1;
+    }
+
+    public static final class ElevatorConstants {
+        public static final int kElevatorMotorPort0 = 15; 
+        public static final int kElevatorMotorPort1 = 9; 
+
+        // TODO: Test PID values
+        public static final double elevatorKP = 0.7;
+        public static final double elevatorKI = 0;
+        public static final double elevatorKD = 0.2; 
+
+        public static final int elevatorContinuousCurrentLimit = 40;
+        public static final boolean elevatorInverted = true;
+        public static final IdleMode elevatorIdleMode = IdleMode.kBrake;
+        public static final double elevatorPower = 1;
+
+        public static final int maxElevatorPos = 260;
+        public static final int minElevatorPos = 1;
+    }
+
+    public static final class NeoMotorConstants {
+        public static final double kFreeSpeedRpm = 5676;
+    }
+
+    public static final class LimelightValues {
+
+        //How far off the center front of the robot is the limelight alligned
+        public static final double lateral_offset = 0;
+        public static final double longitudinal_offset = 0;
+
+        //What is the margin of error acceptable on the limelight (if you set it to 0 it will continue trying to make tiny modifications indefinatly)
+        public static final double maxRotationError = 0.5;
+        public static final double maxSideToSideError = 0.5;
+        public static final double maxInOutError = 0.075;
+    }
 }
+
