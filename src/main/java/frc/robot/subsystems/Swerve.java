@@ -8,6 +8,7 @@ import com.ctre.phoenix6.hardware.Pigeon2;
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
+import com.studica.frc.AHRS.NavXComType;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -21,6 +22,7 @@ import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
+import frc.robot.util.NavXGyro;
 
 
 public class Swerve extends SubsystemBase {
@@ -58,7 +60,7 @@ public class Swerve extends SubsystemBase {
   );
 
   // GYRO
-  private final Pigeon2 gyro;
+  private final NavXGyro gyro;
   public double initialRoll;
   private Field2d field;
   
@@ -66,9 +68,9 @@ public class Swerve extends SubsystemBase {
   private SwerveDriveOdometry odometry;
 
   public Swerve() {
-    gyro = new Pigeon2(Constants.Swerve.pigeon2GyroID, Constants.Swerve.canbusName);
+    gyro = NavXGyro.getInstance();
     zeroGyroscope();
-    initialRoll = gyro.getRoll().getValueAsDouble();
+    initialRoll = gyro.getRoll();
 
     odometry = new SwerveDriveOdometry(Constants.Swerve.swerveKinematics, getGyroscopeRotation(), getPositions());
 
@@ -101,11 +103,11 @@ public class Swerve extends SubsystemBase {
   }
 
   public void zeroGyroscope() {
-      gyro.setYaw(0.0);
+      gyro.reset();
   }
 
   public Rotation2d getGyroscopeRotation() {
-      return Rotation2d.fromDegrees(gyro.getYaw().getValueAsDouble());
+      return Rotation2d.fromDegrees(gyro.getYaw());
   }
 
   public double getHeading() {
@@ -155,11 +157,11 @@ public class Swerve extends SubsystemBase {
   }
 
   public double getRoll() {
-    return gyro.getRoll().getValueAsDouble();
+    return gyro.getRoll();
   }
 
   public double getYaw() {
-    return gyro.getYaw().getValueAsDouble();
+    return gyro.getYaw();
   }
 
   

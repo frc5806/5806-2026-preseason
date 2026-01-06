@@ -8,6 +8,7 @@ import java.util.function.DoubleSupplier;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -39,6 +40,8 @@ public class SwerveTeleopCommand extends Command{
 
   @Override
   public void execute() {
+
+
     if(Constants.Swerve.isTunable) {
       SmartDashboard.putNumber("joystick raw x", this.x.getAsDouble());
       SmartDashboard.putNumber("joystick raw y", this.y.getAsDouble());
@@ -47,14 +50,28 @@ public class SwerveTeleopCommand extends Command{
     }
 
     // adjust for joystick drift
-    xOutput = modifyAxis(this.x.getAsDouble(), Constants.Swerve.xDeadband) * driveInversionMultiplier.getAsDouble();
-    yOutput = modifyAxis(this.y.getAsDouble(), Constants.Swerve.yDeadband) * driveInversionMultiplier.getAsDouble();
-
+    xOutput = modifyAxis(this.x.getAsDouble(), Constants.Swerve.xDeadband) *0.1;//* driveInversionMultiplier.getAsDouble(); TODO: FIGURE OUT HOW TO GET THIS WORKING
+    yOutput = modifyAxis(this.y.getAsDouble(), Constants.Swerve.yDeadband) *0.1;//* driveInversionMultiplier.getAsDouble();
+    
     zOutput = modifyAxis(this.z.getAsDouble(), Constants.Swerve.zDeadband);
 
-    yOutput = yOutput + visionOffset.getAsDouble();
+    System.out.println("X:" +xOutput);
+    System.out.println("Y:" +yOutput);
+    System.out.println("Z:" +zOutput);
+
+    if (Math.abs(xOutput) < 0.01 &&
+      Math.abs(yOutput) < 0.01 &&
+      Math.abs(zOutput) < 0.01) {
+      swerve.stopModules();
+      return;
+    }
+
+    yOutput = yOutput;//+ visionOffset.getAsDouble();
     if (Math.abs(yOutput) > 1) {
       yOutput = 1 * Math.signum(yOutput);
+    }
+    if (Math.abs(xOutput) > 1) {
+      xOutput = 1 * Math.signum(xOutput);
     }
     zOutput *= Constants.Swerve.maxTurnMultiplier;
 
@@ -62,9 +79,20 @@ public class SwerveTeleopCommand extends Command{
     yOutput *= Constants.Swerve.maxSpeed;
     zOutput *= Constants.Swerve.maxAngularVelocity;
 
+    
+
+
     ChassisSpeeds chassisSpeeds = new ChassisSpeeds(xOutput, yOutput, zOutput);
 
     SwerveModuleState[] moduleStates = Constants.Swerve.swerveKinematics.toSwerveModuleStates(chassisSpeeds);
+
+    SwerveDriveKinematics.desaturateWheelSpeeds(
+        moduleStates,
+        Constants.Swerve.maxSpeed
+    );
+
+swerve.setModuleStates(moduleStates);
+
 
     swerve.setModuleStates(moduleStates);
   }
